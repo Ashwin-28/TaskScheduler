@@ -1,0 +1,5 @@
+com\example\taskscheduler\controller\TaskController.class
+com\example\taskscheduler\model\Task.class
+com\example\taskscheduler\TaskSchedulerApplication.class
+com\example\taskscheduler\service\SchedulerService.class
+com\example\taskscheduler\repository\TaskRepository.class

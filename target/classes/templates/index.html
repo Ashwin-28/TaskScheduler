@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f7f8fc;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --primary-text: #2d3748;
+            --secondary-text: #718096;
+            --accent-blue: #4a90e2;
+            --accent-purple: #9013fe;
+            --accent-pink: #f5a623;
+            --accent-yellow: #f8e71c;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 240px;
+            background-color: var(--sidebar-bg);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .sidebar .logo {
+            font-weight: 700;
+            font-size: 1.5rem;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--secondary-text);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        .sidebar nav a.active, .sidebar nav a:hover {
+            background-color: var(--accent-blue);
+            color: white;
+        }
+
+        .sidebar nav a svg {
+            margin-right: 1rem;
+            width: 20px;
+            height: 20px;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumbs {
+            color: var(--secondary-text);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+        }
+        
+        .header-actions a {
+            margin-left: 1.5rem;
+            color: var(--secondary-text);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            margin-left: 2rem;
+        }
+
+        .profile img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .task-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .tasks-main {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .task-progress-card, .task-board-card, .profile-card, .stats-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .progress-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .progress-item .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-right: 1rem;
+        }
+
+        .progress-details {
+            flex-grow: 1;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: #eef2f7;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .task-boards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .task-board-card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .task-item {
+            background-color: #f7f8fc;
+            border-radius: 8px;
+            padding: 0.8rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            cursor: grab;
+        }
+
+        .task-item:active {
+            cursor: grabbing;
+        }
+
+        .task-board-card {
+            min-height: 100px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 16px;
+        }
+
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-actions {
+            text-align: right;
+        }
+
+        .btn {
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.2rem 0.4rem;
+            font-size: 0.9rem;
+            margin-left: 0.5rem;
+        }
+
+        .task-form {
+            display: inline;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+
+        .delete-btn:hover {
+            color: #dc2626;
+        }
+
+
+        .profile-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .profile-header img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-header h3 {
+            font-weight: 600;
+        }
+
+        .profile-header p {
+            color: var(--secondary-text);
+            font-size: 0.9rem;
+        }
+
+        .plan-item, .efficiency-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .plan-item .time {
+            font-weight: 500;
+        }
+
+        .efficiency-item {
+            justify-content: space-between;
+        }
+        
+        .completed-tasks-chart {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 100px;
+        }
+
+        .chart-bar {
+            width: 20px;
+            background-color: var(--accent-purple);
+            border-radius: 5px;
+            text-align: center;
+            color: var(--secondary-text);
+            font-size: 0.8rem;
+        }
+        .chart-bar-1 {
+            height: 80%;
+            background-color: #4a90e2;
+        }
+        .chart-bar-2 {
+            height: 50%;
+            background-color: #9013fe;
+        }
+        .chart-bar-3 {
+            height: 70%;
+            background-color: #f5a623;
+        }
+        .chart-bar-4 {
+            height: 60%;
+            background-color: #d0021b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">Tasks</div>
+        <nav>
+            <a href="#" class="active">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"></path></svg>
+                Dashboard
+            </a>
+            <a href="#">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"></path></svg>
+                Message
+            </a>
+            <a href="#">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"></path></svg>
+                Tasks
+            </a>
+            <a href="#">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"></path></svg>
+                Planning
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <div>
+                <div class="breadcrumbs">Tasks > Today</div>
+                <h1>Task Management</h1>
+            </div>
+            <div class="header-actions">
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="addTaskBtn">Add Task</button>
+                    <a href="#">Pricing</a>
+                    <a href="#">About</a>
+                    <a href="#">Language</a>
+                    <div class="profile">
+                        <img src="https://i.pravatar.cc/40" alt="User">
+                        <div>
+                            <div>Name Surname</div>
+                            <small>Adipiscing elit</small>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="task-container">
+                <div class="tasks-main">
+                    <div class="task-progress-card">
+                        <!-- ... progress items ... -->
+                    </div>
+
+                    <div class="task-boards">
+                        <div class="task-board-card" id="draft-board" data-status="DRAFT">
+                            <h3>Draft</h3>
+                            <div th:each="task : ${tasks}" th:if="${task.status == 'DRAFT'}" class="task-item" th:attr="data-task-id=${task.id}" draggable="true">
+                                <span th:text="${task.name}"></span>
+                                <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" class="task-form">
+                                    <button type="submit" class="delete-btn">×</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="task-board-card" id="inprogress-board" data-status="IN_PROGRESS">
+                            <h3>In Progress</h3>
+                            <div th:each="task : ${tasks}" th:if="${task.status == 'IN_PROGRESS'}" class="task-item" th:attr="data-task-id=${task.id}" draggable="true">
+                                <span th:text="${task.name}"></span>
+                                <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" class="task-form">
+                                    <button type="submit" class="delete-btn">×</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="task-board-card" id="editing-board" data-status="EDITING">
+                            <h3>Editing</h3>
+                            <div th:each="task : ${tasks}" th:if="${task.status == 'EDITING'}" class="task-item" th:attr="data-task-id=${task.id}" draggable="true">
+                                <span th:text="${task.name}"></span>
+                                <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" class="task-form">
+                                    <button type="submit" class="delete-btn">×</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="task-board-card" id="done-board" data-status="DONE">
+                            <h3>Done</h3>
+                            <div th:each="task : ${tasks}" th:if="${task.status == 'DONE'}" class="task-item" th:attr="data-task-id=${task.id}" draggable="true">
+                                <span th:text="${task.name}"></span>
+                                <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" class="task-form">
+                                    <button type="submit" class="delete-btn">×</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-sidebar">
+                    <!-- ... profile sidebar content ... -->
+                </div>
+            </div>
+        </div>
+
+    <div id="addTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2>Add New Task</h2>
+            <form th:action="@{/tasks}" method="post">
+                <div class="form-group">
+                    <label for="name">Task Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <input type="text" id="description" name="description">
+                </div>
+                <div class="form-group">
+                    <label for="scheduleTime">Schedule Time</label>
+                    <input type="datetime-local" id="scheduleTime" name="scheduleTime">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('addTaskModal');
+            const btn = document.getElementById('addTaskBtn');
+            const span = document.getElementsByClassName('close-button')[0];
+
+            btn.onclick = () => modal.style.display = 'block';
+            span.onclick = () => modal.style.display = 'none';
+            window.onclick = (event) => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            };
+
+            const taskItems = document.querySelectorAll('.task-item');
+            const taskBoards = document.querySelectorAll('.task-board-card');
+
+            let draggedItem = null;
+
+            taskItems.forEach(item => {
+                item.addEventListener('dragstart', () => {
+                    draggedItem = item;
+                    setTimeout(() => item.style.display = 'none', 0);
+                });
+
+                item.addEventListener('dragend', () => {
+                    setTimeout(() => {
+                        draggedItem.style.display = 'block';
+                        draggedItem = null;
+                    }, 0);
+                });
+            });
+
+            taskBoards.forEach(board => {
+                board.addEventListener('dragover', e => {
+                    e.preventDefault();
+                });
+
+                board.addEventListener('dragenter', e => {
+                    e.preventDefault();
+                });
+
+                board.addEventListener('drop', e => {
+                    e.preventDefault();
+                    if (draggedItem) {
+                        board.appendChild(draggedItem);
+                        const taskId = draggedItem.getAttribute('data-task-id');
+                        const newStatus = board.getAttribute('data-status');
+                        
+                        const form = document.createElement('form');
+                        form.method = 'post';
+                        form.action = `/tasks/${taskId}/updateStatus`;
+                        
+                        const statusInput = document.createElement('input');
+                        statusInput.type = 'hidden';
+                        statusInput.name = 'status';
+                        statusInput.value = newStatus;
+                        form.appendChild(statusInput);
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
